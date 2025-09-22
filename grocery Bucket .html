@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grocery Bucket - Order Online</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body {margin:0; font-family:'Roboto', sans-serif; background:#f4f4f9; color:#333;}
+header {text-align:center; background:linear-gradient(90deg,#4CAF50,#81C784); color:white; padding:30px 10px;}
+header h1{margin:0; font-size:2.5em;}
+header p{margin:5px 0 0; font-weight:bold;}
+main{max-width:900px; margin:20px auto; padding:0 20px;}
+.products, .cart{display:flex; flex-wrap:wrap; gap:15px; margin-bottom:20px;}
+.product-card, .cart-item, .card{background:white; padding:15px; border-radius:10px; box-shadow:0 3px 8px rgba(0,0,0,0.1); text-align:center; flex:1 1 120px;}
+.product-card img{width:60px; height:60px; margin-bottom:10px;}
+button{background:#4CAF50; color:white; border:none; padding:8px 12px; border-radius:5px; cursor:pointer; margin-top:5px;}
+button:hover{background:#45a049;}
+.cart h2{width:100%;}
+footer{text-align:center; padding:20px; background:#e0e0e0; color:#555;}
+.contact-note{font-size:0.9em; color:#333; margin-top:5px;}
+.quantity-control{display:flex; justify-content:center; align-items:center; gap:5px; margin-top:5px;}
+.quantity-control button{padding:2px 8px; font-size:1em;}
+input, textarea{width:100%; padding:5px; margin-bottom:10px;}
+#stars span{cursor:pointer; font-size:1.2em;}
+@media(max-width:600px){header h1{font-size:2em;}}
+</style>
+</head>
+<body>
+
+<header>
+<h1>Grocery Bucket</h1>
+<p>Purely for You</p>
+</header>
+
+<main>
+<!-- Products Section -->
+<div class="products"></div>
+
+<!-- Cart Section -->
+<div class="cart">
+<h2>Your Cart (Cash on Delivery)</h2>
+<div id="cart-items"><p>No items yet.</p></div>
+<p id="total-amount"><strong>Total: ₹0</strong></p>
+<div style="margin-top:10px;">
+<button onclick="clearCart()">Clear Cart</button>
+<button onclick="placeOrder()">Place Order via WhatsApp</button>
+</div>
+</div>
+
+<!-- Special Instructions -->
+<div class="card" style="margin-bottom:20px;">
+<h2>Special Instructions</h2>
+<textarea id="specialInstructions" rows="3" placeholder="Any special requests? (e.g., packing, delivery time)" style="width:100%; padding:5px;"></textarea>
+</div>
+
+<!-- Cancel Order Section -->
+<div class="card" style="margin-bottom:30px;">
+<h2>Cancel Order</h2>
+<p>If you want to cancel your order, contact us directly:</p>
+<button onclick="cancelOrderWhatsApp()">Cancel via WhatsApp</button>
+<button onclick="cancelOrderCall()">Call to Cancel</button>
+</div>
+
+<!-- Customer Feedback Section -->
+<div class="card">
+<h2>Customer Feedback</h2>
+<form id="feedbackForm">
+<p>
+<label for="customerName">Your Name:</label><br>
+<input type="text" id="customerName" required>
+</p>
+<p>
+<label for="customerMessage">Your Feedback:</label><br>
+<textarea id="customerMessage" required rows="3"></textarea>
+</p>
+<p>
+<label>Rating:</label><br>
+<span id="stars">
+<span onclick="setRating(1)">☆</span>
+<span onclick="setRating(2)">☆</span>
+<span onclick="setRating(3)">☆</span>
+<span onclick="setRating(4)">☆</span>
+<span onclick="setRating(5)">☆</span>
+</span>
+<input type="hidden" id="rating" required>
+</p>
+<button type="submit">Submit Feedback</button>
+</form>
+<div id="feedbackList" style="margin-top:20px;"></div>
+</div>
+
+</main>
+
+<footer>
+<p>Contact Tawseef: <a href="tel:+917006730758">7006730758</a> | <a href="https://wa.me/917006730758" target="_blank">WhatsApp</a></p>
+<p>Contact Hashim: <a href="tel:+917780903464">7780903464</a> | <a href="https://wa.me/917780903464" target="_blank">WhatsApp</a></p>
+<p class="contact-note">*All orders are Cash on Delivery and sent to both Tawseef and Hashim.*</p>
+</footer>
+
+<script>
+// Shop items array (add your shop items here)
+const shopItems = [
+  {name: "Fruits", price: 50, img: "https://img.icons8.com/color/96/000000/apple.png"},
+  {name: "Vegetables", price: 40, img: "https://img.icons8.com/color/96/000000/vegetable.png"},
+  {name: "Rice", price: 60}, // No image, placeholder will be used
+  {name: "Honey", price: 200, img: "https://img.icons8.com/color/96/000000/honey.png"},
+  {name: "Snacks", price: 25} // No image
+];
+
+const productsDiv = document.querySelector('.products');
+shopItems.forEach(item => {
+  const div = document.createElement('div');
+  div.className = 'product-card';
+  div.setAttribute('data-name', item.name);
+  div.setAttribute('data-price', item.price);
+  
+  // Use product image if exists, otherwise use placeholder
+  const imgSrc = item.img ? item.img : "https://via.placeholder.com/96?text=No+Image";
+  
+  div.innerHTML = `
+    <img src="${imgSrc}" alt="${item.name}">
+    <p>${item.name} - ₹${item.price}</p>
+    <button onclick="addToCart('${item.name}',${item.price})">Add to Cart</button>
+  `;
+  productsDiv.appendChild(div);
+});
+
+// Cart functionality
+let cart = {};
+let prices = {};
+
+function addToCart(product, price){if(cart[product]) cart[product]++; else {cart[product]=1; prices[product]=price;} renderCart();}
+function renderCart(){
+const cartItems=document.getElementById('cart-items'); cartItems.innerHTML=''; const keys=Object.keys(cart);
+if(keys.length===0){cartItems.innerHTML='<p>No items yet.</p>'; document.getElementById('total-amount').innerHTML='<strong>Total: ₹0</strong>'; return;}
+let total=0; keys.forEach(item=>{total+=cart[item]*prices[item]; const div=document.createElement('div'); div.className='cart-item';
+div.innerHTML=`<p>${item} - ₹${prices[item]} x ${cart[item]}</p>
+<div class="quantity-control">
+<button onclick="decreaseQty('${item}')">-</button>
+<span>${cart[item]}</span>
+<button onclick="increaseQty('${item}')">+</button>
+</div>
+<button onclick="removeFromCart('${item}')">Remove</button>`; cartItems.appendChild(div); });
+document.getElementById('total-amount').innerHTML='<strong>Total: ₹'+total+'</strong>';
+}
+function increaseQty(product){cart[product]++; renderCart();}
+function decreaseQty(product){if(cart[product]>1){cart[product]--;} else {delete cart[product];} renderCart();}
+function removeFromCart(product){delete cart[product]; renderCart();}
+function clearCart(){cart={}; prices={}; renderCart();}
+
+// Place Order with Special Instructions
+function placeOrder(){
+const keys=Object.keys(cart); if(keys.length===0){alert('Your cart is empty!'); return;}
+let total=0; const items=keys.map(item=>{total+=cart[item]*prices[item]; return `${item} x ${cart[item]} (₹${prices[item]*cart[item]})`;}).join(', ');
+const special=document.getElementById('specialInstructions').value;
+let messageText=`Hello Grocery Bucket, I want to order (Cash on Delivery): ${items}. Total: ₹${total}`;
+if(special.trim()!==''){ messageText+=`\nSpecial Instructions: ${special}`; }
+const message=encodeURIComponent(messageText);
+const tawseefNumber='917006730758'; const hashimNumber='917780903464';
+window.open(`https://wa.me/${tawseefNumber}?text=${message}`,'_blank');
+window.open(`https://wa.me/${hashimNumber}?text=${message}`,'_blank');
+}
+
+// Cancel Order Functions
+function cancelOrderWhatsApp(){const message=encodeURIComponent("Hello, I want to cancel my order."); const tawseefNumber='917006730758'; const hashimNumber='917780903464';
+window.open(`https://wa.me/${tawseefNumber}?text=${message}`,'_blank'); window.open(`https://wa.me/${hashimNumber}?text=${message}`,'_blank');}
+function cancelOrderCall(){const tawseefNumber='tel:+917006730758'; const hashimNumber='tel:+917780903464'; window.open(tawseefNumber,'_self'); setTimeout(()=>{window.open(hashimNumber,'_self');},1000);}
+
+// Feedback JS
+let currentRating=0; 
+function setRating(stars){currentRating=stars; document.getElementById('rating').value=stars; const starElements=document.querySelectorAll('#stars span'); starElements.forEach((star,index)=>{star.textContent=index<stars?'★':'☆';});}
+document.getElementById('feedbackForm').addEventListener('submit',function(e){e.preventDefault(); const name=document.getElementById('customerName').value; const message=document.getElementById('customerMessage').value; const rating=document.getElementById('rating').value; const feedbackList=document.getElementById('feedbackList'); const div=document.createElement('div'); div.style.padding='10px'; div.style.border='1px solid #ccc'; div.style.borderRadius='8px'; div.style.marginBottom='10px'; div.innerHTML=`<strong>${name}</strong> - ${'★'.repeat(rating)}${'☆'.repeat(5-rating)}<br>${message}`; feedbackList.prepend(div); document.getElementById('feedbackForm').reset
